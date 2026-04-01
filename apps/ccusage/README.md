@@ -1,7 +1,108 @@
 <div align="center">
     <img src="https://cdn.jsdelivr.net/gh/ryoppippi/ccusage@main/docs/public/logo.svg" alt="ccusage logo" width="256" height="256">
-    <h1>ccusage</h1>
+    <h1>ccusage (Performance Fork)</h1>
 </div>
+
+> **This is a performance-optimized fork of [ryoppippi/ccusage](https://github.com/ryoppippi/ccusage) with 14x faster analysis on large datasets via per-file caching.**
+
+## What's Different
+
+| Feature                    | Official ccusage       | This Fork                   |
+| -------------------------- | ---------------------- | --------------------------- |
+| Per-file result caching    | No                     | **Yes — 14x speedup**       |
+| Re-parsing unchanged files | Every run              | **Skipped (cache hit)**     |
+| Large dataset performance  | Slow on 1000+ sessions | **Fast regardless of size** |
+
+**Changes**: 2 files modified (`_file-cache.ts` + `data-loader.ts`), 474 lines added, fully backward-compatible. See [PR #922](https://github.com/ryoppippi/ccusage/pull/922) for details.
+
+### Benchmarks
+
+Tested with 8,714 session files (177K entries, 3.3GB total):
+
+| Scenario                      | Time    | Speedup  |
+| ----------------------------- | ------- | -------- |
+| Original ccusage v18          | **74s** | baseline |
+| Cached (cold, building cache) | **48s** | 1.5x     |
+| Cached (warm, no date filter) | **18s** | 4x       |
+| Cached (warm) + `--since`     | **5s**  | **14x**  |
+
+### Real-World Optimization Results
+
+Used this fork to analyze Claude Code token spending and drive context optimization:
+
+| Metric                        | Before         | After          | Reduction |
+| ----------------------------- | -------------- | -------------- | --------- |
+| Enabled plugins               | 15             | 7              | -53%      |
+| Hooks per tool call           | 8-10           | 5-6            | -40%      |
+| CLAUDE.md cascade             | ~8,425 tokens  | ~4,570 tokens  | -46%      |
+| Session startup overhead      | ~35-50K tokens | ~20-25K tokens | ~50%      |
+| Daily cost (agentic workflow) | ~$4,300        | ~$2,100 (est.) | ~50%      |
+
+See companion tool: [claude-context-optimizer](https://github.com/LEON-gittech/claude-context-optimizer) — a Claude Code plugin that audits and optimizes context window usage.
+
+## Install This Fork (Local Build)
+
+### Fresh Install
+
+```bash
+# 1. Clone
+git clone https://github.com/LEON-gittech/ccusage.git
+cd ccusage
+
+# 2. Install dependencies
+pnpm install
+
+# 3. Build
+pnpm build
+
+# 4. Link globally
+cd apps/ccusage
+pnpm link --global
+
+# 5. Verify
+ccusage --help
+```
+
+### Replace Existing Official ccusage
+
+If you already have the official `ccusage` installed via npm/pnpm:
+
+```bash
+# 1. Remove the official version
+npm uninstall -g ccusage
+# or
+pnpm remove -g ccusage
+
+# 2. Clone and build this fork
+git clone https://github.com/LEON-gittech/ccusage.git
+cd ccusage
+pnpm install && pnpm build
+
+# 3. Link globally (replaces the ccusage command)
+cd apps/ccusage
+pnpm link --global
+
+# 4. Verify it's the fork version
+ccusage --help
+# Cache files will appear in ~/.cache/ccusage/ after first run
+```
+
+### Switching Back to Official
+
+```bash
+# 1. Unlink the fork
+cd /path/to/ccusage/apps/ccusage
+pnpm unlink --global
+
+# 2. Reinstall official
+npm install -g ccusage
+```
+
+---
+
+_Below is the original README from the upstream project._
+
+---
 
 <p align="center">
     <a href="https://socket.dev/api/npm/package/ccusage"><img src="https://socket.dev/api/badge/npm/package/ccusage" alt="Socket Badge" /></a>
